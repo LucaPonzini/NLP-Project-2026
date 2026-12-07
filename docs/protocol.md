@@ -36,7 +36,7 @@ Adopted rules (to be documented in `docs/rules.md`, written in our own words):
 - A piece cannot leave the board or land on a friendly piece. Landing on an enemy piece captures it.
 - After the move, the used card goes to the side and the previous side card goes to the player who just moved.
 - Win: capture the enemy master, or move the own master onto the enemy temple arch.
-- Edge case (our adoption, documented): a player with no legal move loses. The generator avoids such positions.
+- - A player with no legal move must pass: they choose one of their two cards, place it on the side and take the side card (official rulebook). The first player is chosen by seed, not by the stamp on the side card (documented simplification).
 
 ## 4. Rulesets (conditions)
 
