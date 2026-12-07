@@ -3,8 +3,8 @@ from collections import Counter
 
 import pytest
 
-from src.dataset import K_VALUES, TASKS, build, deal_for_split, stable_seed
-from src.engine import apply_move, check_move, legal_moves, winner
+from src.dataset import K_VALUES, N_PASS, TASKS, build, deal_for_split, stable_seed, stuck_patterns
+from src.engine import apply_move, board_moves, check_move, legal_moves, winner
 from src.game import GameState, Move
 from src.rules import RULESETS
 
@@ -23,9 +23,11 @@ def by_task(items, task):
 
 def test_sizes_and_unique_ids(data):
     for (split, name), items in data.items():
-        assert len(items) == 3 * N
-        assert len({i["id"] for i in items}) == 3 * N
-        assert Counter(i["task"] for i in items) == {t: N for t in TASKS}
+        assert len(items) == 3 * N + N_PASS
+        assert len({i["id"] for i in items}) == 3 * N + N_PASS
+        expected = {t: N for t in TASKS}
+        expected["T4"] = N_PASS
+        assert Counter(i["task"] for i in items) == expected
         assert all(i["split"] == split and i["ruleset"] == name for i in items)
 
 
@@ -50,7 +52,6 @@ def test_t1_labels_match_the_engine_and_are_balanced(data):
             reason = check_move(st, mv, rs)
             assert (reason is None) == i["legal"]
             assert reason == i["reason"]
-            assert not mv.is_pass
 
 
 def test_t1_illegal_reasons_are_varied(data):
@@ -58,6 +59,11 @@ def test_t1_illegal_reasons_are_varied(data):
         reasons = Counter(i["reason"] for s in ("pilot", "test")
                           for i in by_task(data[(s, name)], "T1") if not i["legal"])
         assert len(reasons) >= 5, (name, reasons)
+    # passes appear only as illegal proposals (a legal pass is covered by T4)
+    for items in data.values():
+        for i in by_task(items, "T1"):
+            if Move.from_dict(i["move"]).is_pass:
+                assert not i["legal"] and i["reason"] == "pass_not_allowed"
     # capture_forbidden exists only under RB
     for name in ("R0", "RA"):
         assert all(i["reason"] != "capture_forbidden"
@@ -101,11 +107,48 @@ def test_t3_annotations_are_consistent(data):
 
 def test_states_are_non_terminal_and_distinct(data):
     for items in data.values():
-        for task in ("T1", "T3"):
+        for task in ("T1", "T3", "T4"):
             states = [json.dumps(i["state"], sort_keys=True) for i in by_task(items, task)]
             assert len(states) == len(set(states))
         for i in items:
             assert winner(GameState.from_dict(i["state"])) is None
+
+
+def test_t4_positions_force_a_pass(data):
+    for items in data.values():
+        t4 = by_task(items, "T4")
+        assert len(t4) == N_PASS
+        for i in t4:
+            rs = RULESETS[i["ruleset"]]
+            st = GameState.from_dict(i["state"])
+            assert board_moves(st, rs) == []
+            moves = legal_moves(st, rs)
+            assert len(moves) == 2 and all(m.is_pass for m in moves)
+            assert [m.to_dict() for m in moves] == i["legal_moves"]
+            assert winner(st) is None
+            for m in moves:
+                assert check_move(st, m, rs) is None
+            # both players keep a master, the mover owns exactly two cards
+            flat = "".join(st.board)
+            assert flat.count("S") == 1 and flat.count("N") == 1
+
+
+def test_stuck_patterns_are_really_stuck():
+    from src.engine import card_deltas
+    from src.game import SOUTH
+    for name in sorted(RULESETS):
+        rs = RULESETS[name]
+        patterns = stuck_patterns(name)
+        assert patterns
+        for pair, P in patterns:
+            deltas = [d for c in pair for d in card_deltas(rs, c, SOUTH)]
+            for (r, c) in P:
+                for dr, dc in deltas:
+                    t = (r + dr, c + dc)
+                    assert not (0 <= t[0] < 5 and 0 <= t[1] < 5) or t in P
+    # with the original cards only a handful of layouts can force a pass
+    assert len(stuck_patterns("R0")) == len(stuck_patterns("RB")) == 5
+    assert len(stuck_patterns("RA")) > len(stuck_patterns("R0"))
 
 
 def card_set(item):
