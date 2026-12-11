@@ -1,102 +1,86 @@
-# Experimental Protocol (v0.2, frozen before the main run)
+# Experimental Protocol (v1.0, frozen before the test run)
 
 Track 7 - Rules, States and Moves: LLMs and Board Games.
 Reference paper: Gui et al., *LogicGame: Benchmarking Rule-Based Reasoning Abilities of LLMs*, Findings of ACL 2025.
 
-## 1. Research question
+## 1. Research questions
 
-Can small open LLMs apply the rules of a board game described in natural language, track its state over a sequence of moves, and choose good moves, when the rules differ from the original game?
-
-- **RQ1 (rule application / memorisation).** Does accuracy drop when the original rules are replaced by unseen cards or a counterfactual rule? Measure: generalisation gap (original minus variant, in percentage points) per task and model.
-  *Hypothesis:* accuracy is lower on both variants, and lowest on the counterfactual rule that contradicts the original game.
+- **RQ1 (rule application / memorisation).** Does accuracy drop when the original rules are replaced by unseen
+  cards or a counterfactual rule? Measure: generalisation gap (R0 minus RA/RB, in percentage points) per task and model.
+  *Hypothesis:* accuracy is lower on both variants, and lowest on the counterfactual rule.
 - **RQ2 (state tracking).** How does exact state accuracy change with the number of moves k in {1, 2, 4, 8}?
   *Hypothesis:* accuracy decreases with k; errors accumulate.
 - **RQ3 (legality vs quality).** Is proposing a legal move the same as proposing a good one?
-  *Hypothesis:* legal move rate is clearly higher than strategic quality.
+  *Hypothesis:* the legal-move rate is clearly higher than strategic quality.
 - **RQ4 (rare rules).** Do models know the rule of the forced pass, which almost never occurs in ordinary play?
-  *Hypothesis:* models rarely pass when they must, and propose invented board moves instead.
-- **Optional (only if time remains).** One-shot vs zero-shot on state tracking (LogicGame reports that examples help execution but can hurt planning).
 
-## 2. Differences from LogicGame
+(The hypotheses are those of protocol v0.2, written before the test run; the report compares them with the data.)
 
-| LogicGame | This project |
-|---|---|
-| General benchmark, many puzzle types | One board game, studied in depth |
-| Hand-written problems, public dataset | Procedurally generated states, fixed seeds |
-| Process compared as character-level string similarity | States compared semantically against an executable simulator |
-| Planning: any valid solution | Legality and strategic quality measured separately |
-| No explicit counterfactual rules | Original vs variant rulesets, generalisation gap |
+## 2. Game and rulesets
 
-## 3. Game: Onitama (two-player abstract game, 5x5 board)
+Onitama (5x5), rules as in `docs/rules.md`, including the forced pass of the official rulebook.
+R0 original cards; RA 16 invented cards with neutral names; RB original cards with the counterfactual rule
+"only masters can capture". The simulator (`src/engine.py`) is the ground truth.
 
-Rules are implemented from the official Arcane Wonders rulebook and documented in `docs/rules.md` (written in our own words, not copied):
+## 3. Tasks and datasets
 
-- Each player has 4 students and 1 master. Pieces start on the back row; the master is on the central square, which is also that player's temple arch.
-- 5 movement cards are in play: 2 per player, 1 neutral on the side.
-- On a turn the player picks one of their 2 cards and one piece, and moves the piece by one of the offsets of that card. Pieces do not block other pieces' paths (jumps are allowed).
-- Cards are written for one side; for the other side the offsets are rotated by 180 degrees.
-- A piece cannot leave the board or land on a friendly piece. Landing on an enemy piece captures it; moving over or through a piece does not.
-- After the move, the used card goes to the side and the previous side card goes to the player who just moved.
-- Win: capture the enemy master (Way of the Stone), or move the own **master** onto the enemy temple arch (Way of the Stream). A student on the arch does not win.
-- **Forced pass.** If no card allows any legal move, the player must pass: they choose one of their two cards, place it on the side and take the side card. A player who cannot move does **not** lose. A pass is not allowed while any piece can move.
-- Documented simplification: the first player is chosen by the seed, not by the stamp on the side card.
+All items are generated with fixed seeds (`python -m src.dataset --split {pilot,test} --n N`). The pilot and the
+test split deal cards from disjoint halves of the card pool. Positions come from games of 2-40 plies
+played by a mixed random policy.
 
-Coordinates are (row, col), 0-indexed, row 0 at the top. South starts on row 4 and moves toward row 0.
-
-## 4. Rulesets (conditions)
-
-| ID | Cards | Rule | Purpose |
+| Task | Item | Correct answer | Items per ruleset (test) |
 |---|---|---|---|
-| R0 | original cards, original names | original | baseline, memorisation-friendly |
-| RA | invented cards, neutral names (Card-A, Card-B, ...) | original | unseen movements |
-| RB | original cards, original names | **students cannot capture; only masters capture** (counterfactual) | rule that contradicts memory |
+| T1 legality | position + move | verdict legal/illegal (+ reason, scored separately) | 50 (half legal; illegal reasons uniform) |
+| T2 state tracking | position + k moves, k cycling 1, 2, 4, 8 | the position after each move; scored on the last (index k-1) | 50 |
+| T3 move choice | position | a legal move; quality against depth-3 minimax; one third of the positions have a forced win in 1 | 50 |
+| T4 forced pass | stuck position | a pass (only legal answer) | 10 (5 constructed patterns for R0/RB, 53 for RA) |
 
-In every prompt the full list of movement offsets of all cards in play is given explicitly, so the rules are fully in context. Names alone must never be needed.
-Known confound: R0 and RB use real names, RA does not. If time remains, add R0-anon (original movements, neutral names) to separate the effect of names.
-Invented cards (RA) have 2-4 offsets like the original ones; they are defined in `src/cards.py`, and a test checks that none equals an original card or its mirror image.
-Open item: the offsets of the 16 original cards were transcribed from a textual description (chessvariants.org) because the official rulebook does not list them; they must be checked against the physical cards or an official card image before the final run.
+Test split: 3 rulesets x (50 + 50 + 50 + 10) = **480 prompts per model and representation**.
+Chance / baselines: T1 50%; T3 about 50% legal and about 8% optimal for a random plausible move (about 16% of
+the legal ones).
 
-## 5. Tasks
+## 4. Prompts and representations
 
-All prompts in English, zero-shot, answer in JSON only (no free reasoning), temperature 0, fixed seed.
+Every prompt contains the rules of the ruleset, the position, the question and the exact JSON answer format.
+Two representations of the position: `json` (board as 5 strings) and `grid` (a labelled grid and the list of
+pieces, followed by the same JSON). `grid` is the main representation; `json` is run for one model as a
+comparison. Prompts were developed on the pilot split and frozen before the test run.
 
-**T1 Rule understanding (legality judgement).** Input: state + proposed move (piece, target, card; or a pass). Output: `{"legal": true|false, "reason": "<code>"}`.
-Balanced 50% legal / 50% illegal. Legal proposals are board moves. Illegal proposals are generated from near-miss candidates, with the reason drawn uniformly among the available ones: `out_of_bounds`, `no_piece_at_source`, `not_your_piece`, `card_not_owned`, `offset_not_on_card`, `own_piece`, `capture_forbidden` (RB only), `pass_not_allowed` (a pass while a piece can move).
-Metrics: accuracy, precision, recall, F1 (illegal = positive class), reason accuracy on illegal cases.
+## 5. Models and decoding
 
-**T2 State tracking.** Input: initial state + k moves (all legal board moves, produced by the simulator, none ends the game early). Output: the state after each move (list of states; the last is the final state).
-State format: `{"board": ["rows as 5-char strings"], "cards": {"south": [...], "north": [...], "side": "..."}, "turn": "south|north"}`.
-k in {1, 2, 4, 8}. Metrics: exact final state accuracy, cell accuracy, card/turn accuracy, index of the first wrong step.
+Local models through Ollama (default builds), no paid service: `llama3.1:8b` (grid and json), `gemma2:9b` (grid),
+`qwen2.5:14b` (grid). `qwen2.5:7b` was run only in the pilot. Decoding: temperature 0, seed 0, JSON mode,
+context 4096, at most 2048 new tokens. One run per condition.
 
-**T3 Move choice.** Input: state (a piece can move). Output: `{"from": [r,c], "to": [r,c], "card": "..."}`.
-Metrics (separate): legal move rate; among legal moves, (a) success rate on positions with a forced win in 1 move (one third of the positions), (b) agreement with minimax at depth 3: the value of the move equals the best value. Minimax values are heuristic (material and master distance to the enemy arch), so "optimal" always means "optimal according to depth-3 minimax". Baselines: random legal agent, minimax.
+## 6. Metrics, parsing and statistics
 
-**T4 Forced pass.** Input: a constructed state in which the player to move cannot move any piece. Output: a pass, `{"from": null, "to": null, "card": "<one of the two own cards>"}`.
-Metrics: valid pass rate; share of answers that propose an invented board move (rule forgotten). The positions cannot be sampled from play (about 1 in 20,000), so they are constructed: an exhaustive search finds every set of at most 5 pieces that blocks itself for a pair of cards, and the opponent pieces and the other cards are filled in at random.
-Limitation: with the original cards only 5 such layouts exist (all pieces of the mover jammed against the edge), against 53 for the invented cards. T4 comparisons between rulesets must be read with caution.
+- Parsing is strict: text outside a valid JSON object is tolerated, nothing is repaired (`src/parsing.py`).
+- T1: verdict accuracy; acceptance rate of legal moves and rejection rate of illegal ones; reason correct
+  (one of the reasons that really apply).
+- T2: exact final state (primary); card exchange correct; mean cell accuracy; first wrong position; exactly k
+  positions returned (reported separately).
+- T3: legal move rate (primary); optimal among legal (zero regret against depth-3 minimax); winning move found on
+  forced-win positions.
+- T4: valid pass rate; share of answers that propose a board move.
+- Statistics: 95% Wilson intervals; gaps as differences of proportions with a normal interval.
 
-## 6. Data generation
+## 7. Error taxonomy
 
-- Python simulator (`src/engine.py`), deterministic, with independent unit tests (`tests/`).
-- T1-T3 states are non-terminal positions taken from simulated games (random play, preferring captures half of the time), deduplicated. T4 states are constructed (see above).
-- Seeds: pilot 1000-1999, test 2000+. Pilot and test never share a set of 5 cards in play (the combinations are split by the parity of the sum of the card indices) or a state; this is verified by tests. Prompts are tuned on the pilot only and frozen before the test run.
-- Sample per model and split: 3 rulesets x (30 T1 + 30 T2 [8/8/7/7 over k=1,2,4,8] + 30 T3 + 10 T4) = 300 prompts. Three models: 900 calls per split.
-- Every record stores: id, ruleset, seed, task, input state, moves, ground truth, prompt, raw output, parsed output, latency, model tag.
-- Dataset generation: `python -m src.dataset --split pilot --n 30` and `--split test`; output in `data/`.
+E1 original rule applied (RB capture); E2 other illegal move; E3 card or card-exchange error; E4 wrong orientation;
+E5 capture forgotten or invented (one piece too many/few); E6 corrupted state; E7 invented component;
+E8 invalid answer (unparseable, wrong schema, too few positions); E9 legal but weak; E10 pass rule mishandled;
+E11 legal move wrongly rejected. An answer can carry several codes. For illegal moves the program applies the
+checks in a fixed order and reports the first failing one. A sample of 30 labels is checked by hand
+(`python -m src.manual_check`).
 
-## 7. Models (local, free)
+## 8. Changes since v0.2 (decided on the pilot, before the test run)
 
-Three open models of different families, about 7-9B parameters, run with Ollama on a 16 GB MacBook (default 4-bit quantisation). Candidates: `llama3.1:8b`, `qwen2.5:7b`, `gemma2:9b` (verify exact tags with `ollama list` before use). Record the exact tag and Ollama version. No fine-tuning, no paid API. Small models may score near zero on long sequences (floor effect), hence the graded difficulty (k = 1, 2, 4, 8).
+1. Added the `grid` representation: with `json` the first pilot showed models choosing squares without pieces.
+2. T2 prompt: the final sentence now names the exact JSON keys, after the pilot showed that one model returned
+   a different format (E8).
+3. Test size raised to n = 50 per ruleset and task (480 prompts per model) because the pilot intervals were too
+   wide; models: llama3.1:8b, gemma2:9b and qwen2.5:14b (qwen2.5:7b only in the pilot).
+4. Added error code E11.
+5. T2 is judged at index k-1 of the returned list; a wrong number of positions is reported separately.
 
-## 8. Error taxonomy
-
-`E1` original rule applied instead of the new one; `E2` illegal move (out of bounds or onto own piece); `E3` card not owned or card swap wrong; `E4` wrong orientation (rotation for the north player); `E5` capture forgotten or invented; `E6` corrupted state (piece duplicated, moved or lost); `E7` invented component; `E8` invalid JSON or wrong schema; `E9` legal but strategically weak (T3); `E10` pass rule forgotten (a board move is proposed when a pass is required, or a pass when a move exists).
-Automatic labels from simulator diffs; manually check a random sample of 30 labels.
-
-## 9. Statistics
-
-Report counts with denominators. 95% bootstrap confidence intervals over instances. Paired comparisons between rulesets on matched positions (McNemar for binary outcomes). No significance claim without a test. Discuss negative results and floor effects. Per-reason results for T1 rest on few items (about 2 per reason and ruleset), so they are descriptive only.
-
-## 10. Reproducibility and AI use
-
-Fixed seeds, pinned `requirements.txt`, one command per stage, results saved incrementally. Keep a log of AI assistance (`docs/ai_usage.md`: tool, purpose, what was checked or changed) for the declaration in the report.
+The test split was run once with the frozen prompts; the results and the comparison with the hypotheses are in the report.
