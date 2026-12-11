@@ -29,8 +29,8 @@ responsible for all content and can explain every part of it.
 - Read the official Onitama rulebook to understand the game, and decided the direction of the project.
 - Set up the repository and the local environment, installed Ollama and the models, and ran all experiments
   (pilot and test) on a personal laptop, following the instructions prepared with the assistant.
-- Re-checked the results, and re-checked a sample of the error labels (see the report, Section 4)
-  [TODO: write how many cases and what you found].
+- Re-checked the results and re-checked all 30 sampled error labels (see the report, Section 4): confirmed
+  29 correct and 1 spurious E5; four first disagreements were resolved on review.
 - Reads and revises the report before submission; will present and discuss the project.
 
 ## Limits of the AI-generated parts
