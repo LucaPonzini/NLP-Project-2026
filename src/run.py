@@ -6,6 +6,9 @@
     # small pilot: 5 items per ruleset and task (T4: 5 too)
     python -m src.run --split pilot --model llama3.1:8b --n-per-condition 5
 
+    # same items with a labelled grid and a list of pieces in the prompt
+    python -m src.run --split pilot --model llama3.1:8b --n-per-condition 5 --repr grid
+
     # full test run (can be interrupted and restarted: finished ids are skipped)
     python -m src.run --split test --model llama3.1:8b
 
@@ -21,7 +24,7 @@ from pathlib import Path
 
 from .llm import DEFAULT_HOST, OllamaClient
 from .parsing import extract_json
-from .prompts import build_prompt
+from .prompts import REPRESENTATIONS, build_prompt
 
 
 def load_items(split: str, data_dir: str | Path = "data") -> list[dict]:
@@ -50,8 +53,10 @@ def select_items(items: list[dict], n_per_condition: int | None = None,
     return out
 
 
-def result_path(out_dir: str | Path, split: str, model: str) -> Path:
-    return Path(out_dir) / f"{split}_{model.replace(':', '-').replace('/', '-')}.jsonl"
+def result_path(out_dir: str | Path, split: str, model: str,
+                representation: str = "json") -> Path:
+    suffix = "" if representation == "json" else f"_{representation}"
+    return Path(out_dir) / f"{split}_{model.replace(':', '-').replace('/', '-')}{suffix}.jsonl"
 
 
 def done_ids(path: Path) -> set[str]:
@@ -62,14 +67,14 @@ def done_ids(path: Path) -> set[str]:
 
 
 def run(items: list[dict], client, path: Path, model_name: str, split: str,
-        progress: bool = True) -> int:
+        progress: bool = True, representation: str = "json") -> int:
     """Query the client for every item not yet in `path`. Returns the number of new calls."""
     path.parent.mkdir(parents=True, exist_ok=True)
     finished = done_ids(path)
     todo = [it for it in items if it["id"] not in finished]
     with path.open("a") as f:
         for n, it in enumerate(todo, 1):
-            prompt = build_prompt(it)
+            prompt = build_prompt(it, representation)
             reply = client.generate(prompt)
             if reply["error"] == "ollama_unreachable":
                 # not a model answer: save nothing, so this item is retried next time
@@ -78,7 +83,7 @@ def run(items: list[dict], client, path: Path, model_name: str, split: str,
             parsed, parse_error = extract_json(reply["text"])
             record = {
                 "id": it["id"], "split": split, "ruleset": it["ruleset"], "task": it["task"],
-                "model": model_name, "prompt": prompt, "response": reply["text"],
+                "model": model_name, "representation": representation, "prompt": prompt, "response": reply["text"],
                 "parsed": parsed, "parse_error": parse_error, "error": reply["error"],
                 "latency_s": reply["latency_s"], "prompt_tokens": reply["prompt_tokens"],
                 "output_tokens": reply["output_tokens"],
@@ -104,6 +109,8 @@ def main() -> None:
     ap.add_argument("--rulesets", nargs="*", default=None, help="e.g. R0 RB")
     ap.add_argument("--dry-run", action="store_true",
                     help="print one prompt per task and exit, without calling any model")
+    ap.add_argument("--repr", dest="representation", choices=REPRESENTATIONS, default="json",
+                    help="how the position is written in the prompt (default: json)")
     ap.add_argument("--no-json-mode", action="store_true",
                     help="do not force Ollama's JSON mode")
     args = ap.parse_args()
@@ -116,17 +123,17 @@ def main() -> None:
             if it["task"] not in shown:
                 shown.add(it["task"])
                 print("=" * 30, it["id"], "=" * 30)
-                print(build_prompt(it))
+                print(build_prompt(it, args.representation))
         print(f"{len(items)} items selected")
         return
 
     client = OllamaClient(args.model, host=args.host, json_mode=not args.no_json_mode)
-    path = result_path(args.out, args.split, args.model)
+    path = result_path(args.out, args.split, args.model, args.representation)
     meta_path = path.with_suffix(".meta.json")
     meta_path.parent.mkdir(parents=True, exist_ok=True)
     meta_path.write_text(json.dumps(client.describe(), indent=2))
     print(f"{len(items)} items -> {path}")
-    run(items, client, path, args.model, args.split)
+    run(items, client, path, args.model, args.split, representation=args.representation)
 
 
 if __name__ == "__main__":

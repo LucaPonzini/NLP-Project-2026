@@ -1,0 +1,17 @@
+model,repr,k,n,exact,usable,mean_cell_acc,cards_checked,cards_ok,E8_unreadable
+gemma2:9b,grid,1,39,1,18,0.896,18,12,21
+gemma2:9b,grid,2,39,0,17,0.798,17,1,18
+gemma2:9b,grid,4,36,0,21,0.709,21,0,10
+gemma2:9b,grid,8,36,0,29,0.63,29,0,2
+llama3.1:8b,grid,1,39,0,25,0.92,25,0,14
+llama3.1:8b,grid,2,39,0,24,0.797,24,0,0
+llama3.1:8b,grid,4,36,0,15,0.704,15,0,0
+llama3.1:8b,grid,8,36,0,18,0.647,18,1,0
+llama3.1:8b,json,1,39,0,38,0.92,38,0,1
+llama3.1:8b,json,2,39,0,33,0.81,33,0,0
+llama3.1:8b,json,4,36,0,23,0.718,23,0,0
+llama3.1:8b,json,8,36,0,16,0.63,16,0,0
+qwen2.5:14b,grid,1,39,1,35,0.859,35,31,4
+qwen2.5:14b,grid,2,39,0,36,0.758,36,7,2
+qwen2.5:14b,grid,4,36,0,29,0.641,29,4,4
+qwen2.5:14b,grid,8,36,0,26,0.569,26,1,2

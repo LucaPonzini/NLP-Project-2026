@@ -1,0 +1,17 @@
+model,repr,ruleset,n_legal,n_illegal,accept_legal_pct,reject_illegal_pct,balanced_pct,reason_ok,reason_n
+gemma2:9b,grid,ALL,75,75,100.0,29.3,64.7,21,75
+gemma2:9b,grid,R0,25,25,100.0,20.0,60.0,5,25
+gemma2:9b,grid,RA,25,25,100.0,32.0,66.0,8,25
+gemma2:9b,grid,RB,25,25,100.0,36.0,68.0,8,25
+llama3.1:8b,grid,ALL,75,75,65.3,56.0,60.7,18,75
+llama3.1:8b,grid,R0,25,25,92.0,56.0,74.0,4,25
+llama3.1:8b,grid,RA,25,25,44.0,56.0,50.0,7,25
+llama3.1:8b,grid,RB,25,25,60.0,56.0,58.0,7,25
+llama3.1:8b,json,ALL,75,75,77.3,45.3,61.3,17,75
+llama3.1:8b,json,R0,25,25,96.0,48.0,72.0,5,25
+llama3.1:8b,json,RA,25,25,56.0,40.0,48.0,6,25
+llama3.1:8b,json,RB,25,25,80.0,48.0,64.0,6,25
+qwen2.5:14b,grid,ALL,75,75,21.3,94.7,58.0,62,75
+qwen2.5:14b,grid,R0,25,25,40.0,96.0,68.0,22,25
+qwen2.5:14b,grid,RA,25,25,12.0,92.0,52.0,19,25
+qwen2.5:14b,grid,RB,25,25,12.0,96.0,54.0,21,25

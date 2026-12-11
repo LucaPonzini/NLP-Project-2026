@@ -274,3 +274,29 @@ def test_json_roundtrip():
     m = legal_moves(st, RA)[0]
     assert Move.from_dict(m.to_dict()) == m
     assert isinstance(st.to_json(), str)
+
+
+# ------------------------------------------------------- failure_reasons
+def test_failure_reasons_agree_with_check_move():
+    from src.engine import failure_reasons
+    for name in sorted(RULESETS):
+        ruleset = RULESETS[name]
+        for seed in range(6):
+            for st in random_playout(ruleset, 300 + seed, max_plies=25)[2:]:
+                cards = list(st.south_cards) + list(st.north_cards) + [st.side]
+                for fr in range(-1, 6):
+                    for fc in range(-1, 6):
+                        for dr, dc in ((1, 0), (-2, 1), (0, -1), (2, 2), (-1, -1)):
+                            for card in cards[:3]:
+                                m = Move((fr, fc), (fr + dr, fc + dc), card)
+                                reasons = failure_reasons(st, m, ruleset)
+                                first = check_move(st, m, ruleset)
+                                assert (first is None) == (not reasons)
+                                if first is not None:
+                                    assert first in reasons
+        stuck, rs = stuck_state()
+        for card in stuck.cards_of(stuck.turn):
+            assert failure_reasons(stuck, Move(None, None, card), rs) == set()
+        assert failure_reasons(stuck, Move(None, None, "X3"), rs) == {"card_not_owned"}
+        start = initial_state(["Tiger", "Boar", "Dragon", "Crab", "Monkey"])
+        assert failure_reasons(start, Move(None, None, "Boar"), R0) == {"pass_not_allowed"}

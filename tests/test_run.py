@@ -84,3 +84,16 @@ def test_run_stops_cleanly_when_ollama_is_unreachable(items, tmp_path):
     answers = {build_prompt(i): json.dumps(oracle_answer(i)) for i in items[:3]}
     assert run(items[:3], CallbackClient(lambda p: answers[p]), path, "m", "pilot",
                progress=False) == 3
+
+
+def test_grid_runs_are_saved_apart_and_marked(items, tmp_path):
+    assert result_path(tmp_path, "pilot", "m:1", "grid").name == "pilot_m-1_grid.jsonl"
+    assert result_path(tmp_path, "pilot", "m:1").name == "pilot_m-1.jsonl"
+    sub = select_items(items, n_per_condition=1)
+    answers = {build_prompt(i, "grid"): json.dumps(oracle_answer(i)) for i in sub}
+    path = result_path(tmp_path, "pilot", "m", "grid")
+    run(sub, CallbackClient(lambda p: answers[p]), path, "m", "pilot",
+        progress=False, representation="grid")
+    records = [json.loads(line) for line in path.read_text().splitlines()]
+    assert {r["representation"] for r in records} == {"grid"}
+    assert all("Pieces:" in r["prompt"] for r in records)

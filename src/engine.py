@@ -83,6 +83,44 @@ def check_move(state: GameState, move: Move, ruleset: Ruleset) -> str | None:
     return None
 
 
+def failure_reasons(state: GameState, move: Move, ruleset: Ruleset) -> set[str]:
+    """Every reason code that applies to a move (empty set iff it is legal).
+
+    check_move reports only the first failing condition in a fixed order; a
+    move can fail for several reasons at once, so when judging a model's
+    explanation any applicable reason is acceptable.
+    """
+    player = state.turn
+    out: set[str] = set()
+    if move.is_pass:
+        if move.card not in state.cards_of(player):
+            out.add("card_not_owned")
+        if board_moves(state, ruleset):
+            out.add("pass_not_allowed")
+        return out
+    (fr, fc), (tr, tc) = move.frm, move.to
+    src_ok, dst_ok = in_bounds(fr, fc), in_bounds(tr, tc)
+    if not (src_ok and dst_ok):
+        out.add("out_of_bounds")
+    piece = state.piece_at(fr, fc) if src_ok else EMPTY
+    if src_ok and piece == EMPTY:
+        out.add("no_piece_at_source")
+    if src_ok and piece != EMPTY and owner_of(piece) != player:
+        out.add("not_your_piece")
+    if move.card not in state.cards_of(player):
+        out.add("card_not_owned")
+    if move.card in ruleset.cards and (tr - fr, tc - fc) not in card_deltas(ruleset, move.card, player):
+        out.add("offset_not_on_card")
+    if dst_ok:
+        target = state.piece_at(tr, tc)
+        if owner_of(target) == player:
+            out.add("own_piece")
+        if (owner_of(target) == opponent(player) and src_ok and piece.islower()
+                and not ruleset.students_can_capture):
+            out.add("capture_forbidden")
+    return out
+
+
 def is_legal(state: GameState, move: Move, ruleset: Ruleset) -> bool:
     return check_move(state, move, ruleset) is None
 

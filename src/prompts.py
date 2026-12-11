@@ -75,14 +75,49 @@ def rules_text(ruleset: Ruleset, state: GameState) -> str:
     )
 
 
-def state_text(state: GameState) -> str:
+REPRESENTATIONS = ("json", "grid")
+
+
+def grid_text(state: GameState) -> str:
+    """A labelled grid plus the list of pieces, so no character counting is needed."""
+    header = "    " + " ".join(str(c) for c in range(5))
+    rows = [f"{r}   " + " ".join(state.board[r]) for r in range(5)]
+
+    def squares(symbol: str) -> str:
+        cells = [f"[{r},{c}]" for r in range(5) for c in range(5) if state.board[r][c] == symbol]
+        return ", ".join(cells) if cells else "none"
+
     return (
-        "POSITION\n"
-        "Format: \"board\" is a list of 5 strings (row 0 first), each character is one "
-        "column; \"cards\" gives the two cards in each hand and the card on the side (the "
-        "order of the two cards in a hand does not matter); \"turn\" is the player to move.\n"
-        f"{json.dumps(state.to_dict())}\n"
+        "Board (row numbers on the left, column numbers on top):\n"
+        + "\n".join([header] + rows) + "\n"
+        "Pieces:\n"
+        f"- south master S: {squares('S')}; south students s: {squares('s')}\n"
+        f"- north master N: {squares('N')}; north students n: {squares('n')}\n"
+        f"Cards: south hand {' and '.join(state.south_cards)}; "
+        f"north hand {' and '.join(state.north_cards)}; side {state.side}. "
+        f"Player to move: {state.turn}.\n"
     )
+
+
+def state_text(state: GameState, representation: str = "json") -> str:
+    json_line = json.dumps(state.to_dict())
+    if representation == "json":
+        return (
+            "POSITION\n"
+            "Format: \"board\" is a list of 5 strings (row 0 first), each character is one "
+            "column; \"cards\" gives the two cards in each hand and the card on the side (the "
+            "order of the two cards in a hand does not matter); \"turn\" is the player to move.\n"
+            f"{json_line}\n"
+        )
+    if representation == "grid":
+        return (
+            "POSITION\n" + grid_text(state) +
+            "The same position as JSON (answers use this format; \"board\" is a list of 5 "
+            "strings, row 0 first, each character is one column; the order of the two cards "
+            "in a hand does not matter):\n"
+            f"{json_line}\n"
+        )
+    raise ValueError(f"unknown representation {representation}")
 
 
 def describe_move(move: Move) -> str:
@@ -119,8 +154,9 @@ def question_t2(item: dict) -> str:
         "of cards, and give the position after each move.\n"
         f"{lines}\n"
         "Answer with JSON only, no explanation: {\"states\": [...]} containing exactly "
-        f"{k} position{'s' if k > 1 else ''}, one after each move and in the same order, "
-        "each in the same format as the position above (\"board\", \"cards\", \"turn\").\n"
+        f"{k} position{'s' if k > 1 else ''}, one after each move and in the same order. "
+        "Write each position in the JSON format shown above, with exactly the keys "
+        "\"board\" (a list of 5 strings), \"cards\" and \"turn\".\n"
     )
 
 
@@ -135,8 +171,12 @@ def question_t3(state: GameState) -> str:
     )
 
 
-def build_prompt(item: dict) -> str:
-    """Prompt for one dataset item (any task)."""
+def build_prompt(item: dict, representation: str = "json") -> str:
+    """Prompt for one dataset item (any task).
+
+    representation: "json" (position as JSON only) or "grid" (labelled grid and
+    list of pieces in addition to the same JSON).
+    """
     ruleset = RULESETS[item["ruleset"]]
     state = GameState.from_dict(item["state"])
     task = item["task"]
@@ -148,4 +188,4 @@ def build_prompt(item: dict) -> str:
         question = question_t3(state)
     else:
         raise ValueError(f"unknown task {task}")
-    return rules_text(ruleset, state) + "\n" + state_text(state) + "\n" + question
+    return rules_text(ruleset, state) + "\n" + state_text(state, representation) + "\n" + question

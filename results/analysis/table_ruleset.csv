@@ -1,0 +1,65 @@
+model,repr,task,ruleset,n,correct,pct,ci_lo,ci_hi,gap_R0_minus_RA_RB
+gemma2:9b,grid,T1,R0,50,30,60.0,46.2,72.4,
+gemma2:9b,grid,T1,RA,50,33,66.0,52.2,77.6,
+gemma2:9b,grid,T1,RB,50,34,68.0,54.2,79.2,
+gemma2:9b,grid,T1,R0-minus-unseen,150,,,,,-7.0 +/- 16.4 pp
+gemma2:9b,grid,T2,R0,50,1,2.0,0.4,10.5,
+gemma2:9b,grid,T2,RA,50,0,0.0,0.0,7.1,
+gemma2:9b,grid,T2,RB,50,0,0.0,0.0,7.1,
+gemma2:9b,grid,T2,R0-minus-unseen,150,,,,,2.0 +/- 3.9 pp
+gemma2:9b,grid,T3,R0,50,15,30.0,19.1,43.8,
+gemma2:9b,grid,T3,RA,50,4,8.0,3.2,18.8,
+gemma2:9b,grid,T3,RB,50,10,20.0,11.2,33.0,
+gemma2:9b,grid,T3,R0-minus-unseen,150,,,,,16.0 +/- 14.4 pp
+gemma2:9b,grid,T4,R0,10,0,0.0,0.0,27.8,
+gemma2:9b,grid,T4,RA,10,0,0.0,0.0,27.8,
+gemma2:9b,grid,T4,RB,10,0,0.0,0.0,27.8,
+gemma2:9b,grid,T4,R0-minus-unseen,30,,,,,0.0 +/- 0.0 pp
+llama3.1:8b,grid,T1,R0,50,37,74.0,60.4,84.1,
+llama3.1:8b,grid,T1,RA,50,25,50.0,36.6,63.4,
+llama3.1:8b,grid,T1,RB,50,29,58.0,44.2,70.6,
+llama3.1:8b,grid,T1,R0-minus-unseen,150,,,,,20.0 +/- 15.6 pp
+llama3.1:8b,grid,T2,R0,50,0,0.0,0.0,7.1,
+llama3.1:8b,grid,T2,RA,50,0,0.0,0.0,7.1,
+llama3.1:8b,grid,T2,RB,50,0,0.0,0.0,7.1,
+llama3.1:8b,grid,T2,R0-minus-unseen,150,,,,,0.0 +/- 0.0 pp
+llama3.1:8b,grid,T3,R0,50,13,26.0,15.9,39.6,
+llama3.1:8b,grid,T3,RA,50,6,12.0,5.6,23.8,
+llama3.1:8b,grid,T3,RB,50,5,10.0,4.3,21.4,
+llama3.1:8b,grid,T3,R0-minus-unseen,150,,,,,15.0 +/- 13.6 pp
+llama3.1:8b,grid,T4,R0,10,0,0.0,0.0,27.8,
+llama3.1:8b,grid,T4,RA,10,0,0.0,0.0,27.8,
+llama3.1:8b,grid,T4,RB,10,0,0.0,0.0,27.8,
+llama3.1:8b,grid,T4,R0-minus-unseen,30,,,,,0.0 +/- 0.0 pp
+llama3.1:8b,json,T1,R0,50,36,72.0,58.3,82.5,
+llama3.1:8b,json,T1,RA,50,24,48.0,34.8,61.5,
+llama3.1:8b,json,T1,RB,50,32,64.0,50.1,75.9,
+llama3.1:8b,json,T1,R0-minus-unseen,150,,,,,16.0 +/- 15.8 pp
+llama3.1:8b,json,T2,R0,50,0,0.0,0.0,7.1,
+llama3.1:8b,json,T2,RA,50,0,0.0,0.0,7.1,
+llama3.1:8b,json,T2,RB,50,0,0.0,0.0,7.1,
+llama3.1:8b,json,T2,R0-minus-unseen,150,,,,,0.0 +/- 0.0 pp
+llama3.1:8b,json,T3,R0,50,0,0.0,0.0,7.1,
+llama3.1:8b,json,T3,RA,50,1,2.0,0.4,10.5,
+llama3.1:8b,json,T3,RB,50,4,8.0,3.2,18.8,
+llama3.1:8b,json,T3,R0-minus-unseen,150,,,,,-5.0 +/- 4.3 pp
+llama3.1:8b,json,T4,R0,10,0,0.0,0.0,27.8,
+llama3.1:8b,json,T4,RA,10,0,0.0,0.0,27.8,
+llama3.1:8b,json,T4,RB,10,0,0.0,0.0,27.8,
+llama3.1:8b,json,T4,R0-minus-unseen,30,,,,,0.0 +/- 0.0 pp
+qwen2.5:14b,grid,T1,R0,50,34,68.0,54.2,79.2,
+qwen2.5:14b,grid,T1,RA,50,26,52.0,38.5,65.2,
+qwen2.5:14b,grid,T1,RB,50,27,54.0,40.4,67.0,
+qwen2.5:14b,grid,T1,R0-minus-unseen,150,,,,,15.0 +/- 16.2 pp
+qwen2.5:14b,grid,T2,R0,50,0,0.0,0.0,7.1,
+qwen2.5:14b,grid,T2,RA,50,0,0.0,0.0,7.1,
+qwen2.5:14b,grid,T2,RB,50,1,2.0,0.4,10.5,
+qwen2.5:14b,grid,T2,R0-minus-unseen,150,,,,,-1.0 +/- 2.0 pp
+qwen2.5:14b,grid,T3,R0,50,15,30.0,19.1,43.8,
+qwen2.5:14b,grid,T3,RA,50,7,14.0,7.0,26.2,
+qwen2.5:14b,grid,T3,RB,50,16,32.0,20.8,45.8,
+qwen2.5:14b,grid,T3,R0-minus-unseen,150,,,,,7.0 +/- 15.1 pp
+qwen2.5:14b,grid,T4,R0,10,0,0.0,0.0,27.8,
+qwen2.5:14b,grid,T4,RA,10,0,0.0,0.0,27.8,
+qwen2.5:14b,grid,T4,RB,10,0,0.0,0.0,27.8,
+qwen2.5:14b,grid,T4,R0-minus-unseen,30,,,,,0.0 +/- 0.0 pp
